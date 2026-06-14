@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kapsl | Your Vault</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .flex-header { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+        .header-icon { color: var(--text-muted); text-decoration: none; font-size: 24px; transition: color 0.2s; }
+        .header-icon:hover { color: var(--text-main); }
+        .search-container { margin: 20px 0 10px 0; }
+        .search-input { width: 100%; padding: 12px 15px; background: rgba(0,0,0,0.2); border: 1px solid var(--secondary); color: var(--text-main); border-radius: 8px; font-size: 14px; outline: none; transition: border-color 0.2s;}
+        .search-input:focus { border-color: var(--primary); }
+        .tab-container { display: flex; justify-content: center; margin: 10px 0 20px 0; }
+        .tab { padding: 10px 30px; background: transparent; color: var(--text-muted); border: none; font-size: 16px; font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent; }
+        .tab.active { color: var(--text-main); border-bottom: 2px solid var(--secondary); }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 20px; }
+        .kapsl-card { background-color: var(--surface); border-radius: 16px; overflow: hidden; position: relative; aspect-ratio: 3/4; display: flex; flex-direction: column; justify-content: flex-end; box-shadow: 0 4px 15px rgba(0,0,0,0.2); transition: transform 0.2s; cursor: pointer;}
+        .kapsl-card:hover { transform: translateY(-5px); }
+        .delete-btn { position: absolute; top: 10px; right: 10px; background: rgba(239, 68, 68, 0.8); color: white; border: none; border-radius: 50%; width: 26px; height: 26px; font-size: 12px; font-weight: bold; cursor: pointer; z-index: 10; display: flex; justify-content: center; align-items: center; transition: background 0.2s; }
+        .delete-btn:hover { background: rgba(239, 68, 68, 1); }
+        .locked-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(135deg, rgba(139, 92, 246, 0.2), rgba(14, 165, 233, 0.2)); backdrop-filter: blur(10px); z-index: 1; }
+        .unlocked-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(14, 165, 233, 0.1); border: 2px solid var(--secondary); border-radius: 16px; z-index: 1; }
+        .card-content { position: relative; z-index: 2; padding: 15px; background: linear-gradient(to top, rgba(15,17,26,0.9), transparent); }
+        .recipient { font-size: 14px; font-weight: 600; margin: 0 0 5px 0; }
+        .timer { font-size: 13px; font-weight: bold; color: var(--secondary); margin: 0; letter-spacing: 0.5px; }
+        .fab { position: fixed; bottom: 30px; right: 30px; width: 60px; height: 60px; border-radius: 50%; background: linear-gradient(135deg, var(--primary), var(--secondary)); color: white; font-size: 30px; border: none; cursor: pointer; display: flex; justify-content: center; align-items: center; box-shadow: 0 4px 20px rgba(139, 92, 246, 0.4); text-decoration: none; transition: transform 0.2s; z-index: 15;}
+        .fab:hover { transform: scale(1.1); }
+        .unlocked-tab { display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="header flex-header">
+        <a href="vault.html" class="logo">kapsl</a>
+        <a href="profile.html" class="header-icon" title="Settings">⚙️</a>
+    </div>
+
+    <div class="container">
+        <div class="search-container">
+            <input type="text" id="search-bar" class="search-input" placeholder="Search by name or date..." onkeyup="filterVault()">
+        </div>
+
+        <div class="tab-container">
+            <button class="tab active" onclick="switchTab('locked')">Locked</button>
+            <button class="tab" onclick="switchTab('unlocked')">Unlocked</button>
+        </div>
+
+        <div id="locked-view" class="grid"></div>
+        <div id="unlocked-view" class="grid unlocked-tab"></div>
+    </div>
+
+    <a href="create.html" class="fab">+</a>
+
+    <script>
+        let countdownInterval;
+
+        // NEW: The Alarm Engine
+        function fireNotification() {
+            if ("Notification" in window && Notification.permission === "granted") {
+                new Notification("Memory Unlocked! 🔓", {
+                    body: "A Kapsl in your vault is finally ready to be opened.",
+                });
+            }
+        }
+
+        function switchTab(tab) {
+            const tabs = document.querySelectorAll('.tab');
+            tabs.forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+
+            if (tab === 'locked') {
+                document.getElementById('locked-view').style.display = 'grid';
+                document.getElementById('unlocked-view').style.display = 'none';
+            } else {
+                document.getElementById('locked-view').style.display = 'none';
+                document.getElementById('unlocked-view').style.display = 'grid';
+            }
+        }
+
+        function openKapsl(id) {
+            localStorage.setItem('kapsl_current_view', id);
+            window.location.href = 'reveal.html';
+        }
+
+        function deleteMemory(event, id) {
+            event.stopPropagation(); 
+            if(confirm("Are you sure you want to permanently delete this Kapsl?")) {
+                let memories = JSON.parse(localStorage.getItem('kapsl_memories')) || [];
+                memories = memories.filter(memory => memory.id !== id);
+                localStorage.setItem('kapsl_memories', JSON.stringify(memories));
+                loadVault(); 
+            }
+        }
+
+        function updateTimers() {
+            const timerElements = document.querySelectorAll('.countdown-timer');
+            const now = new Date().getTime();
+
+            timerElements.forEach(el => {
+                const unlockTime = new Date(el.getAttribute('data-target')).getTime();
+                const distance = unlockTime - now;
+
+                if (distance <= 0) {
+                    // Check if we haven't already notified for this element
+                    if (!el.classList.contains('notified-fired')) {
+                        el.classList.add('notified-fired');
+                        fireNotification(); // Trigger the push notification!
+                    }
+                    
+                    el.innerText = "Ready to Unlock!";
+                    el.style.color = "var(--success)";
+                    setTimeout(loadVault, 1000); 
+                } else {
+                    const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+                    const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                    const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+                    const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+                    el.innerText = `${days}d ${hours}h ${minutes}m ${seconds}s`;
+                }
+            });
+        }
+
+        function filterVault() {
+            const query = document.getElementById('search-bar').value.toLowerCase();
+            const cards = document.querySelectorAll('.kapsl-card');
+            
+            cards.forEach(card => {
+                const recipientText = card.querySelector('.recipient').innerText.toLowerCase();
+                const timerText = card.querySelector('.timer').innerText.toLowerCase();
+                const unlockDate = card.querySelector('.timer').getAttribute('data-target') || "";
+                
+                if (recipientText.includes(query) || timerText.includes(query) || unlockDate.includes(query)) {
+                    card.style.display = 'flex';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        }
+
+        function checkIncomingKapsl() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const sharedData = urlParams.get('kapsl');
+            
+            if (sharedData) {
+                try {
+                    const decodedKapsl = JSON.parse(decodeURIComponent(atob(sharedData)));
+                    let memories = JSON.parse(localStorage.getItem('kapsl_memories')) || [];
+                    
+                    if (!memories.find(m => m.id === decodedKapsl.id)) {
+                        memories.push(decodedKapsl);
+                        localStorage.setItem('kapsl_memories', JSON.stringify(memories));
+                        alert("📬 A friend sent you a Kapsl! It has been successfully locked in your vault.");
+                    }
+                    window.history.replaceState({}, document.title, window.location.pathname);
+                } catch(e) {
+                    console.error("Invalid or corrupted Kapsl link.");
+                }
+            }
+        }
+
+        function loadVault() {
+            if(countdownInterval) clearInterval(countdownInterval);
+
+            const lockedView = document.getElementById('locked-view');
+            const unlockedView = document.getElementById('unlocked-view');
+            let memories = JSON.parse(localStorage.getItem('kapsl_memories')) || [];
+
+            lockedView.innerHTML = '';
+            unlockedView.innerHTML = '';
+
+            let lockedCount = 0;
+            let unlockedCount = 0;
+            const now = new Date().getTime();
+
+            memories.forEach(memory => {
+                let recipientName = memory.recipient === 'friend' ? "From a Friend" : "Future Me";
+                
+                let timePart = memory.unlockTime ? memory.unlockTime : "00:00";
+                let targetDateString = memory.unlockDate + "T" + timePart; 
+                let unlockTime = new Date(targetDateString).getTime();
+
+                let isLocked = unlockTime > now;
+
+                let cardHTML = `
+                <div class="kapsl-card" onclick="openKapsl('${memory.id}')">
+                    <button class="delete-btn" onclick="deleteMemory(event, '${memory.id}')">✕</button>
+                    <div class="${isLocked ? 'locked-bg' : 'unlocked-bg'}"></div>
+                    <div class="card-content">
+                        <p class="recipient">${recipientName}</p>
+                        <p class="timer ${isLocked ? 'countdown-timer' : ''}" data-target="${targetDateString}">
+                            ${isLocked ? 'Calculating...' : 'Unlocked 🔓'}
+                        </p>
+                    </div>
+                </div>
+                `;
+
+                if (isLocked) {
+                    lockedView.innerHTML += cardHTML;
+                    lockedCount++;
+                } else {
+                    unlockedView.innerHTML += cardHTML;
+                    unlockedCount++;
+                }
+            });
+
+            if(lockedCount === 0) lockedView.innerHTML = '<p style="color: var(--text-muted); grid-column: 1/-1; text-align: center;">No locked memories right now.</p>';
+            if(unlockedCount === 0) unlockedView.innerHTML = '<p style="color: var(--text-muted); grid-column: 1/-1; text-align: center;">No unlocked memories yet.</p>';
+
+            filterVault();
+            updateTimers();
+            countdownInterval = setInterval(updateTimers, 1000);
+        }
+
+        window.onload = function() {
+            checkIncomingKapsl();
+            loadVault();
+        };
+    </script>
+</body>
+</html>

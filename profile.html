@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kapsl | Settings</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .settings-section {
+            background-color: var(--surface);
+            padding: 25px;
+            border-radius: 16px;
+            margin-bottom: 20px;
+        }
+        .settings-section h3 { margin-top: 0; color: var(--primary); }
+        .stat-box {
+            background: rgba(0,0,0,0.2);
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .stat-number { font-size: 32px; font-weight: bold; color: var(--secondary); }
+        .danger-zone { border-top: 4px solid var(--danger); }
+        .btn-danger { background-color: var(--danger); color: white; }
+        .input-group input { margin-bottom: 10px; width: 100%; }
+        
+        /* Flexbox for header alignment */
+        .flex-header { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+        .header-icon { color: var(--text-muted); text-decoration: none; font-size: 24px; transition: color 0.2s; }
+        .header-icon:hover { color: var(--text-main); }
+    </style>
+</head>
+<body>
+
+    <div class="header flex-header">
+        <a href="vault.html" class="logo">kapsl</a>
+        <a href="vault.html" class="header-icon">🔙</a>
+    </div>
+
+    <div class="container">
+        <h2 style="margin-bottom: 20px;">Settings ⚙️</h2>
+
+        <div class="settings-section">
+            <h3>Vault Backup</h3>
+            <div class="stat-box">
+                <div class="stat-number" id="total-kapsls">0</div>
+                <div style="color: var(--text-muted); font-size: 14px;">Total Memories Sealed</div>
+            </div>
+            <button class="btn btn-primary" onclick="exportData()">💾 Download Backup File</button>
+            <p style="font-size: 12px; color: var(--text-muted); margin-top: 10px; line-height: 1.4;">Since you are running offline, save a backup file to your computer. If you ever clear your browser cache, you can restore your data from this file.</p>
+        </div>
+
+        <div class="settings-section">
+            <h3>Security</h3>
+            <div class="input-group">
+                <label>Change Master PIN</label>
+                <input type="password" id="old-pin" placeholder="Current 4-digit PIN" maxlength="4">
+                <input type="password" id="new-pin" placeholder="New 4-digit PIN" maxlength="4">
+                <button class="btn btn-primary" onclick="changePin()">Update PIN</button>
+            </div>
+            <div id="pin-message" style="margin-top: 10px; font-size: 14px; font-weight: bold;"></div>
+        </div>
+
+        <!-- Preferences Section (Fixed Layout) -->
+        <div class="settings-section">
+            <h3>Preferences 🔔</h3>
+            <button class="btn btn-primary" onclick="enableNotifications()" style="background: var(--surface); border: 1px solid var(--secondary); color: var(--secondary); width: 100%;">Enable Vault Alerts</button>
+            <p style="font-size: 12px; color: var(--text-muted); margin-top: 10px; margin-bottom: 20px; line-height: 1.4;">Get pinged on your device the exact second a memory unlocks.</p>
+            
+            <button class="btn" onclick="testNotification()" style="background: transparent; border: 1px solid var(--text-muted); color: var(--text-main); width: 100%;">Test Alarm Fire</button>
+            <p style="font-size: 12px; color: var(--text-muted); margin-top: 10px; line-height: 1.4;">Click this to see if your browser or OS is blocking popups.</p>
+        </div>
+
+        <div class="settings-section danger-zone">
+            <h3 style="color: var(--danger);">Danger Zone</h3>
+            <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 15px;">Permanently delete all memories, clear your PIN, and reset the app. This cannot be undone.</p>
+            <button class="btn btn-danger" onclick="factoryReset()">⚠️ Factory Reset App</button>
+        </div>
+    </div>
+
+    <script>
+        // Load stats on page open
+        let memories = JSON.parse(localStorage.getItem('kapsl_memories')) || [];
+        document.getElementById('total-kapsls').innerText = memories.length;
+
+        // Change PIN Logic
+        function changePin() {
+            const oldPin = document.getElementById('old-pin').value;
+            const newPin = document.getElementById('new-pin').value;
+            const savedPin = localStorage.getItem('kapsl_master_pin');
+            const msgBox = document.getElementById('pin-message');
+
+            if (oldPin !== savedPin) {
+                msgBox.innerText = "Current PIN is incorrect.";
+                msgBox.style.color = "var(--danger)";
+                return;
+            }
+            if (newPin.length !== 4 || isNaN(newPin)) {
+                msgBox.innerText = "New PIN must be exactly 4 numbers.";
+                msgBox.style.color = "var(--danger)";
+                return;
+            }
+
+            localStorage.setItem('kapsl_master_pin', newPin);
+            msgBox.innerText = "PIN successfully updated!";
+            msgBox.style.color = "var(--success)";
+            document.getElementById('old-pin').value = '';
+            document.getElementById('new-pin').value = '';
+        }
+
+        // Offline Data Export Logic
+        function exportData() {
+            if (memories.length === 0) {
+                alert("Your vault is empty. Nothing to backup!");
+                return;
+            }
+            const dataStr = JSON.stringify(memories, null, 2);
+            const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+            const exportFileDefaultName = `kapsl_backup_${new Date().toISOString().split('T')[0]}.json`;
+
+            let linkElement = document.createElement('a');
+            linkElement.setAttribute('href', dataUri);
+            linkElement.setAttribute('download', exportFileDefaultName);
+            linkElement.click();
+        }
+
+        // Factory Reset Logic
+        function factoryReset() {
+            if (confirm("WARNING: This will permanently delete ALL Kapsls and reset your PIN. Are you absolutely sure?")) {
+                localStorage.clear();
+                alert("App has been factory reset. Sending you to the lock screen.");
+                window.location.href = "lock.html"; 
+            }
+        }
+
+        // Setup Notification Permissions
+        function enableNotifications() {
+            if (!("Notification" in window)) {
+                alert("Your browser does not support notifications.");
+            } else if (Notification.permission === "granted") {
+                alert("Vault alerts are already enabled! 🔔");
+            } else if (Notification.permission !== "denied") {
+                Notification.requestPermission().then(permission => {
+                    if (permission === "granted") {
+                        alert("Kapsl alerts successfully activated! 🔔");
+                    } else {
+                        alert("Permission denied. You can change this in your browser settings.");
+                    }
+                });
+            } else {
+                alert("Notifications are blocked. Please click the lock icon next to your URL bar to allow them.");
+            }
+        }
+
+        // Test Notification Diagnostic Engine (Fixed!)
+        function testNotification() {
+            if ("Notification" in window && Notification.permission === "granted") {
+                new Notification("Test Alarm 🚀", {
+                    body: "If you see this, Kapsl notifications are working perfectly!"
+                });
+            } else {
+                alert("The browser is still saying permission is NOT granted. Please click 'Enable Vault Alerts' first or check your browser settings.");
+            }
+        }
+        
+    </script>
+</body>
+</html>

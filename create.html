@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kapsl | Seal a Memory</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .studio-header { margin-bottom: 30px; }
+        .studio-header h1 { margin: 0 0 5px 0; color: var(--primary); }
+        .studio-header p { margin: 0; color: var(--text-muted); font-size: 14px; }
+        .success-box { background: var(--surface); padding: 30px; border-radius: 16px; text-align: center; border-top: 4px solid var(--success); margin-top: 20px;}
+        .share-input { width: 100%; padding: 12px; margin: 15px 0; background: rgba(0,0,0,0.3); border: 1px solid var(--secondary); color: var(--secondary); border-radius: 8px; text-align: center; font-family: monospace; font-size: 12px;}
+        .image-preview { width: 100%; height: 150px; background-color: rgba(0,0,0,0.2); border-radius: 8px; margin-top: 10px; background-size: cover; background-position: center; display: none; border: 2px dashed var(--secondary); }
+        input[type="file"] { background: transparent; padding: 10px 0; color: var(--text-main); }
+        .burn-toggle { display: flex; align-items: center; gap: 10px; background: rgba(239, 68, 68, 0.1); padding: 15px; border-radius: 8px; border: 1px solid rgba(239, 68, 68, 0.3); margin-bottom: 20px;}
+        .burn-toggle input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--danger); cursor: pointer;}
+        .burn-toggle label { margin: 0; cursor: pointer; color: var(--danger); font-weight: bold;}
+        
+        /* New Layout for Date and Time side-by-side */
+        .datetime-row { display: flex; gap: 15px; margin-bottom: 20px; }
+        .datetime-row .input-group { flex: 1; margin-bottom: 0; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <a href="vault.html" class="logo">kapsl</a>
+    </div>
+
+    <div class="container">
+        <div class="studio-header">
+            <h1>Seal a Kapsl</h1>
+            <p>Write a message and attach a photo.</p>
+        </div>
+
+        <form id="kapslForm">
+            <div class="input-group">
+                <label for="recipient">Who is this for?</label>
+                <select id="recipient" required>
+                    <option value="me">Future Me</option>
+                    <option value="friend">A Friend</option>
+                </select>
+            </div>
+
+            <div class="datetime-row">
+                <div class="input-group">
+                    <label for="date">Unlock Date</label>
+                    <input type="date" id="date" required>
+                </div>
+                <div class="input-group">
+                    <label for="time">Exact Time</label>
+                    <input type="time" id="time" required>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label for="message">Your Letter</label>
+                <textarea id="message" placeholder="Dear future..." required></textarea>
+            </div>
+
+            <div class="input-group">
+                <label for="media">Attach a Photo (Optional)</label>
+                <input type="file" id="media" accept="image/*">
+                <div id="image-preview" class="image-preview"></div>
+                <small style="color: var(--text-muted); font-size: 11px;">Max size: 2MB</small>
+            </div>
+
+            <div class="burn-toggle">
+                <input type="checkbox" id="burn">
+                <label for="burn">🔥 Burn After Reading (Deletes forever once opened)</label>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Lock & Seal Kapsl</button>
+        </form>
+
+        <div id="share-ui" style="display: none;" class="success-box">
+            <h2 style="margin-top: 0; color: var(--success);">Kapsl Sealed! 🔒</h2>
+            <p style="color: var(--text-muted); font-size: 14px;">Copy this secure link and send it to your friend.</p>
+            <input type="text" id="share-link-display" class="share-input" readonly>
+            <button class="btn btn-primary" onclick="copyAndReturn()">Copy Link & Go to Vault</button>
+        </div>
+    </div>
+
+    <script>
+        let base64ImageData = "";
+        const mediaInput = document.getElementById('media');
+        const imagePreview = document.getElementById('image-preview');
+
+        mediaInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                if (file.size > 2 * 1024 * 1024) {
+                    alert("To save offline, please choose an image smaller than 2MB.");
+                    this.value = '';
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    base64ImageData = event.target.result;
+                    imagePreview.style.backgroundImage = `url(${base64ImageData})`;
+                    imagePreview.style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        const kapslForm = document.getElementById('kapslForm');
+        const shareUI = document.getElementById('share-ui');
+        const shareDisplay = document.getElementById('share-link-display');
+
+        if(kapslForm) {
+            kapslForm.addEventListener('submit', function(e) {
+                e.preventDefault(); 
+                const submitBtn = kapslForm.querySelector('button[type="submit"]');
+                submitBtn.innerText = "Encrypting...";
+                
+                const newKapsl = {
+                    id: Date.now().toString(),
+                    recipient: document.getElementById('recipient').value,
+                    unlockDate: document.getElementById('date').value,
+                    unlockTime: document.getElementById('time').value, // Saving the precise time
+                    message: document.getElementById('message').value,
+                    mediaLink: base64ImageData,
+                    burnAfterReading: document.getElementById('burn').checked,
+                    sealedAt: new Date().toISOString(),
+                    status: "locked"
+                };
+
+                let memories = JSON.parse(localStorage.getItem('kapsl_memories')) || [];
+                memories.push(newKapsl);
+                localStorage.setItem('kapsl_memories', JSON.stringify(memories));
+
+                setTimeout(() => {
+                    if (newKapsl.recipient === 'friend') {
+                        const encodedData = btoa(encodeURIComponent(JSON.stringify(newKapsl)));
+                        const baseUrl = window.location.href.replace('create.html', 'vault.html');
+                        shareDisplay.value = `${baseUrl}?kapsl=${encodedData}`;
+                        kapslForm.style.display = 'none';
+                        shareUI.style.display = 'block';
+                    } else {
+                        window.location.href = "vault.html"; 
+                    }
+                }, 500);
+            });
+        }
+
+        function copyAndReturn() {
+            navigator.clipboard.writeText(shareDisplay.value);
+            alert("Secure Link Copied! Text it to your friend now.");
+            window.location.href = "vault.html";
+        }
+    </script>
+</body>
+</html>

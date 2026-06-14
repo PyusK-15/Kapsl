@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kapsl | The Time-Locked Vault</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        /* Landing Page Specific Styles */
+        .landing-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 90vh;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .hero-title {
+            font-size: 48px;
+            font-weight: 800;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero-subtitle {
+            font-size: 18px;
+            color: var(--text-muted);
+            max-width: 400px;
+            margin-bottom: 40px;
+            line-height: 1.6;
+        }
+
+        .cta-btn {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 15px 40px;
+            border-radius: 30px;
+            font-size: 18px;
+            font-weight: bold;
+            text-decoration: none;
+            box-shadow: 0 4px 15px rgba(139, 92, 246, 0.4);
+            transition: transform 0.2s, box-shadow 0.2s;
+            display: inline-block;
+            margin-bottom: 50px;
+        }
+
+        .cta-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(139, 92, 246, 0.6);
+        }
+
+        /* Feature Grid */
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            width: 100%;
+            max-width: 800px;
+        }
+
+        .feature-card {
+            background-color: var(--surface);
+            padding: 25px;
+            border-radius: 16px;
+            text-align: left;
+            border-top: 2px solid transparent;
+            transition: border-color 0.3s;
+        }
+        
+        .feature-card:hover {
+            border-top: 2px solid var(--secondary);
+        }
+
+        .feature-icon {
+            font-size: 32px;
+            margin-bottom: 15px;
+        }
+
+        .feature-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: var(--text-main);
+        }
+
+        .feature-desc {
+            font-size: 14px;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="landing-container">
+        <div class="logo" style="font-size: 24px; margin-bottom: 40px;">kapsl</div>
+
+        <h1 class="hero-title">Seal the Future.</h1>
+        <p class="hero-subtitle">Write letters, attach memories, and lock them away. Kapsl strictly guards your digital time capsules until the exact day they are meant to be opened.</p>
+
+        <a href="./lock.html" class="cta-btn" id="entry-btn">Enter Your Vault →</a>
+
+        <div class="features">
+            <div class="feature-card">
+                <div class="feature-icon">⏳</div>
+                <div class="feature-title">Strict Time Locks</div>
+                <div class="feature-desc">No peeking allowed. The Kapsl engine mathematically prevents anyone from reading your message until the countdown hits zero.</div>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">📴</div>
+                <div class="feature-title">100% Offline Security</div>
+                <div class="feature-desc">Your memories never touch the cloud. Everything is encrypted and saved directly to your personal device's local storage.</div>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">🔥</div>
+                <div class="feature-title">Burn After Reading</div>
+                <div class="feature-desc">Send ultra-private messages. Turn on the self-destruct protocol, and the memory will permanently delete itself the exact second it is read.</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Check if the user is already set up to change the button text
+        window.onload = function() {
+            const savedPin = localStorage.getItem("kapsl_master_pin");
+            const entryBtn = document.getElementById("entry-btn");
+            if (savedPin) {
+                entryBtn.innerText = "Unlock Your Vault →";
+            } else {
+                entryBtn.innerText = "Create Your Vault →";
+            }
+        };
+    </script>
+
+    <!-- Kapsl Analytics Engine -->
+<script data-goatcounter="https://kapsl.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+
+</body>
+</html>

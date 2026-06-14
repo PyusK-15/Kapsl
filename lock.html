@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kapsl | Unlock Vault</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .lock-container {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 90vh;
+            text-align: center;
+        }
+        .hero-logo { font-size: 48px; margin-bottom: 5px; }
+        .status-text { color: var(--text-muted); margin-bottom: 30px; font-size: 16px; height: 24px; }
+        .pin-display { display: flex; gap: 15px; margin-bottom: 40px; }
+        .pin-dot {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background-color: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.2s ease;
+        }
+        .pin-dot.filled {
+            background-color: var(--secondary);
+            border-color: var(--secondary);
+            box-shadow: 0 0 10px rgba(14, 165, 233, 0.5);
+        }
+        .pin-dot.error {
+            background-color: var(--danger);
+            border-color: var(--danger);
+            box-shadow: 0 0 10px rgba(239, 68, 68, 0.5);
+        }
+        .keypad {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            max-width: 280px;
+            margin: 0 auto;
+        }
+        .key {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background-color: var(--surface);
+            color: var(--text-main);
+            font-size: 24px;
+            font-weight: 600;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            transition: transform 0.1s, background-color 0.2s;
+        }
+        .key:active { transform: scale(0.9); background-color: rgba(255, 255, 255, 0.1); }
+        .key.clear { font-size: 16px; background-color: transparent; box-shadow: none; color: var(--text-muted); }
+    </style>
+</head>
+<body>
+
+    <div class="container lock-container">
+        <div class="logo hero-logo">kapsl</div>
+        <div id="statusText" class="status-text">Checking security...</div>
+
+        <div class="pin-display">
+            <div class="pin-dot" id="dot-1"></div>
+            <div class="pin-dot" id="dot-2"></div>
+            <div class="pin-dot" id="dot-3"></div>
+            <div class="pin-dot" id="dot-4"></div>
+        </div>
+
+        <div class="keypad">
+            <button class="key" onclick="pressKey('1')">1</button>
+            <button class="key" onclick="pressKey('2')">2</button>
+            <button class="key" onclick="pressKey('3')">3</button>
+            <button class="key" onclick="pressKey('4')">4</button>
+            <button class="key" onclick="pressKey('5')">5</button>
+            <button class="key" onclick="pressKey('6')">6</button>
+            <button class="key" onclick="pressKey('7')">7</button>
+            <button class="key" onclick="pressKey('8')">8</button>
+            <button class="key" onclick="pressKey('9')">9</button>
+            <button class="key clear" onclick="clearPin()">CLEAR</button>
+            <button class="key" onclick="pressKey('0')">0</button>
+            <div class="key clear"></div>
+        </div>
+    </div>
+
+    <script>
+        let currentPin = "";
+        let savedPin = localStorage.getItem("kapsl_master_pin");
+        let isSetupMode = !savedPin;
+
+        const statusText = document.getElementById("statusText");
+        const dots = [
+            document.getElementById("dot-1"),
+            document.getElementById("dot-2"),
+            document.getElementById("dot-3"),
+            document.getElementById("dot-4")
+        ];
+
+        if (isSetupMode) {
+            statusText.innerText = "Create a 4-digit master PIN";
+        } else {
+            statusText.innerText = "Enter your PIN to unlock";
+        }
+
+        function updateDots() {
+            for (let i = 0; i < 4; i++) {
+                if (i < currentPin.length) {
+                    dots[i].classList.add("filled");
+                    dots[i].classList.remove("error");
+                } else {
+                    dots[i].classList.remove("filled", "error");
+                }
+            }
+        }
+
+        function pressKey(num) {
+            if (currentPin.length < 4) {
+                currentPin += num;
+                updateDots();
+                if (currentPin.length === 4) {
+                    setTimeout(processPin, 200);
+                }
+            }
+        }
+
+        function clearPin() {
+            currentPin = "";
+            updateDots();
+        }
+
+        function processPin() {
+            if (isSetupMode) {
+                localStorage.setItem("kapsl_master_pin", currentPin);
+                statusText.innerText = "PIN Secured!";
+                statusText.style.color = "var(--success)";
+                setTimeout(() => {
+                    window.location.href = "./vault.html"; // Fixed explicit path
+                }, 800);
+            } else {
+                if (currentPin === savedPin) {
+                    statusText.innerText = "Vault Unlocked 🔓";
+                    statusText.style.color = "var(--success)";
+                    setTimeout(() => {
+                        window.location.href = "./vault.html"; // Fixed explicit path
+                    }, 500);
+                } else {
+                    statusText.innerText = "Incorrect PIN. Try again.";
+                    statusText.style.color = "var(--danger)";
+                    dots.forEach(dot => dot.classList.add("error"));
+                    setTimeout(() => {
+                        clearPin();
+                        statusText.innerText = "Enter your PIN to unlock";
+                        statusText.style.color = "var(--text-muted)";
+                    }, 1000);
+                }
+            }
+        }
+    </script>
+</body>
+</html>

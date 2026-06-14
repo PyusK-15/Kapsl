@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kapsl | Unlocked Memory</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .reveal-box { background-color: var(--surface); padding: 30px; border-radius: 16px; border-top: 4px solid var(--secondary); margin-top: 20px; }
+        .reveal-date { font-size: 12px; color: var(--secondary); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 15px; }
+        .reveal-message { line-height: 1.6; font-size: 16px; white-space: pre-wrap; }
+        .media-placeholder { width: 100%; border-radius: 8px; margin-bottom: 20px; overflow: hidden; display: flex; justify-content: center;}
+        .media-placeholder img { max-width: 100%; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.3); }
+        .media-placeholder iframe { width: 100%; height: 250px; border: none; }
+        .lock-warning { text-align: center; padding: 40px 20px; }
+        .lock-icon { font-size: 60px; margin-bottom: 15px; display: block; }
+        .lock-title { color: var(--danger); margin-bottom: 10px; font-size: 24px;}
+        .lock-desc { color: var(--text-muted); line-height: 1.5; }
+        .burn-banner { display: none; background-color: rgba(239, 68, 68, 0.1); border: 2px solid var(--danger); color: var(--danger); padding: 15px; border-radius: 8px; margin-bottom: 20px; text-align: center; font-weight: bold; font-size: 14px; animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); } 70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <a href="vault.html" class="logo">kapsl</a>
+    </div>
+
+    <div class="container">
+        <h2 id="page-title">Decrypting...</h2>
+        
+        <div id="burn-banner" class="burn-banner">
+            🔥 BURN AFTER READING ACTIVATED: This memory has now been permanently deleted from your vault.
+        </div>
+
+        <div class="reveal-box" id="reveal-content">
+            <p style="color: var(--text-muted);">Processing your Kapsl...</p>
+        </div>
+        
+        <br>
+        <button class="btn btn-primary" onclick="window.location.href='vault.html'">Back to Vault</button>
+    </div>
+
+    <script>
+        function loadReveal() {
+            const revealBox = document.getElementById('reveal-content');
+            const pageTitle = document.getElementById('page-title');
+            const burnBanner = document.getElementById('burn-banner');
+            
+            let memories = JSON.parse(localStorage.getItem('kapsl_memories')) || [];
+            let currentId = localStorage.getItem('kapsl_current_view');
+            
+            if (memories.length === 0) {
+                pageTitle.innerText = "Error";
+                revealBox.innerHTML = '<p style="color: var(--text-muted);">No memory found to reveal.</p>';
+                return;
+            }
+
+            let memory = memories.find(m => m.id === currentId) || memories[memories.length - 1];
+            
+            // Time Lock Engine with specific Time checking
+            const now = new Date().getTime();
+            let timePart = memory.unlockTime ? memory.unlockTime : "00:00";
+            const unlockTime = new Date(memory.unlockDate + "T" + timePart).getTime();
+            
+            if (unlockTime > now) {
+                pageTitle.innerText = "Access Denied";
+                revealBox.style.borderTopColor = "var(--danger)";
+                
+                // Displaying the exact localized time the vault will open
+                const exactUnlockString = new Date(unlockTime).toLocaleString();
+                
+                revealBox.innerHTML = `
+                    <div class="lock-warning">
+                        <span class="lock-icon">🔒</span>
+                        <h3 class="lock-title">Nice Try!</h3>
+                        <p class="lock-desc">This memory is securely sealed. You cannot read the letter or view the media until <strong>${exactUnlockString}</strong>.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            pageTitle.innerText = "Memory Unlocked 🔓";
+            const sealDate = new Date(memory.sealedAt).toLocaleDateString();
+            
+            let mediaHTML = '';
+            if (memory.mediaLink) {
+                if (memory.mediaLink.startsWith('data:image')) {
+                    mediaHTML = `<div class="media-placeholder"><img src="${memory.mediaLink}" alt="Sealed Memory"></div>`;
+                } else if (memory.mediaLink.includes('youtube.com') || memory.mediaLink.includes('youtu.be')) {
+                    let videoId = memory.mediaLink.split('v=')[1] || memory.mediaLink.split('youtu.be/')[1];
+                    if(videoId) {
+                        let ampersandPosition = videoId.indexOf('&');
+                        if(ampersandPosition != -1) videoId = videoId.substring(0, ampersandPosition);
+                        mediaHTML = `<div class="media-placeholder"><iframe src="https://www.youtube.com/embed/${videoId}" allowfullscreen></iframe></div>`;
+                    }
+                }
+            }
+
+            revealBox.innerHTML = `
+                ${mediaHTML}
+                <div class="reveal-date">Sealed on ${sealDate}</div>
+                <div class="reveal-message">${memory.message}</div>
+            `;
+
+            if (memory.burnAfterReading) {
+                burnBanner.style.display = 'block'; 
+                revealBox.style.borderTopColor = "var(--danger)"; 
+                
+                memories = memories.filter(m => m.id !== memory.id);
+                localStorage.setItem('kapsl_memories', JSON.stringify(memories));
+            }
+        }
+
+        window.onload = loadReveal;
+    </script>
+</body>
+</html>
